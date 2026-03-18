@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Features — Claude Code vs Claude Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,800;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* ── FEATURE CARDS GRID ── */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px; margin-top: 12px;
+    }
+
+    .feature-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px;
+      position: relative; overflow: hidden;
+      transition: border-color .25s, transform .25s, box-shadow .25s;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 48px rgba(0,0,0,.4);
+    }
+    .feature-card.code-card:hover { border-color: rgba(240,165,0,.5); box-shadow: 0 16px 48px var(--amber-glow); }
+    .feature-card.chat-card:hover { border-color: rgba(94,172,245,.5); box-shadow: 0 16px 48px var(--blue-glow); }
+    .feature-card.both-card:hover { border-color: rgba(76,219,140,.4); box-shadow: 0 16px 48px rgba(76,219,140,.1); }
+
+    .feature-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .feature-card.code-card::before { background: linear-gradient(90deg, var(--amber), var(--amber2)); }
+    .feature-card.chat-card::before { background: linear-gradient(90deg, var(--blue), var(--blue2)); }
+    .feature-card.both-card::before { background: linear-gradient(90deg, var(--amber), var(--blue)); }
+
+    .fc-badge {
+      display: inline-block;
+      font-family: 'Space Mono', monospace; font-size: 9px;
+      letter-spacing: .12em; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 20px; margin-bottom: 16px;
+    }
+    .code-card .fc-badge { background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(240,165,0,.3); }
+    .chat-card .fc-badge { background: var(--blue-glow); color: var(--blue); border: 1px solid rgba(94,172,245,.3); }
+    .both-card .fc-badge { background: rgba(76,219,140,.1); color: var(--green); border: 1px solid rgba(76,219,140,.3); }
+
+    .fc-icon {
+      font-size: 36px; margin-bottom: 14px; display: block;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,.4));
+    }
+
+    .feature-card h3 {
+      font-family: 'Fraunces', serif; font-size: 19px; font-weight: 600;
+      color: #fff; margin-bottom: 10px;
+    }
+    .feature-card p { font-size: 14px; color: var(--text-dim); line-height: 1.65; }
+    .feature-card ul {
+      list-style: none; margin-top: 12px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .feature-card li {
+      font-size: 13px; color: var(--text-dim); padding-left: 16px; position: relative;
+    }
+    .code-card li::before { content: '›'; position: absolute; left: 0; color: var(--amber); }
+    .chat-card li::before { content: '›'; position: absolute; left: 0; color: var(--blue); }
+    .both-card li::before { content: '›'; position: absolute; left: 0; color: var(--green); }
+
+    /* ── SECTION WITH BG ── */
+    #code-features { background: rgba(240,165,0,.03); }
+    #chat-features { background: rgba(94,172,245,.03); }
+    #shared-features { background: var(--bg2); }
+
+    /* ── SECTION HEADER WITH ICON ── */
+    .section-header-icon {
+      display: flex; align-items: center; gap: 16px; margin-bottom: 16px;
+    }
+    .section-header-icon .icon-circle {
+      width: 56px; height: 56px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; flex-shrink: 0;
+    }
+    .amber-circle { background: var(--amber-glow); border: 1px solid rgba(240,165,0,.3); }
+    .blue-circle  { background: var(--blue-glow);  border: 1px solid rgba(94,172,245,.3); }
+    .green-circle { background: rgba(76,219,140,.1); border: 1px solid rgba(76,219,140,.3); }
+
+    /* ── HORIZONTAL SCROLLING CHIPS ── */
+    .chips-row {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; margin-bottom: 48px;
+    }
+    .chip {
+      font-family: 'Space Mono', monospace; font-size: 11px;
+      letter-spacing: .08em;
+      padding: 5px 12px; border-radius: 20px;
+      background: var(--bg3); border: 1px solid var(--border);
+      color: var(--text-dim); white-space: nowrap;
+    }
+    .chip.amber { background: var(--amber-glow); color: var(--amber); border-color: rgba(240,165,0,.3); }
+    .chip.blue  { background: var(--blue-glow);  color: var(--blue);  border-color: rgba(94,172,245,.3); }
+
+    /* ── AVAILABILITY TABLE ── */
+    .avail-table { width: 100%; border-collapse: collapse; }
+    .avail-table th, .avail-table td {
+      padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .avail-table th {
+      font-family: 'Space Mono', monospace; font-size: 11px;
+      letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim);
+      background: var(--bg3);
+    }
+    .avail-table tbody tr:hover { background: rgba(255,255,255,.02); }
+    .avail-table td:first-child { color: #fff; font-weight: 500; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: 'Space Mono', monospace; font-size: 10px;
+      padding: 2px 10px; border-radius: 20px;
+    }
+    .pill-yes    { background: rgba(76,219,140,.1); color: var(--green); border: 1px solid rgba(76,219,140,.25); }
+    .pill-no     { background: rgba(240,90,90,.1);  color: var(--red);   border: 1px solid rgba(240,90,90,.25); }
+    .pill-partial { background: var(--amber-glow);  color: var(--amber); border: 1px solid rgba(240,165,0,.3); }
+
+    /* ── CTA BANNER ── */
+    .cta-banner {
+      background: linear-gradient(135deg, rgba(240,165,0,.08) 0%, rgba(94,172,245,.08) 100%);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 48px; text-align: center; margin-top: 16px;
+    }
+    .cta-banner h2 { font-size: clamp(24px, 3vw, 38px); margin-bottom: 14px; }
+    .cta-banner p { color: var(--text-dim); max-width: 500px; margin: 0 auto 28px; }
+    .cta-banner .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav class="site-nav">
+  <a href="index.html" class="nav-logo">⬡ claude: code vs chat</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="comparison.html">Comparison</a></li>
+    <li><a href="features.html" class="active">Features</a></li>
+    <li><a href="chat.html" class="nav-cta">Chat With Us</a></li>
+  </ul>
+  <button class="nav-toggle" onclick="document.querySelector('.nav-mobile').classList.toggle('open')" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="nav-mobile">
+  <a href="index.html" onclick="this.closest('.nav-mobile').classList.remove('open')">Home</a>
+  <a href="comparison.html" onclick="this.closest('.nav-mobile').classList.remove('open')">Comparison</a>
+  <a href="features.html" class="active" onclick="this.closest('.nav-mobile').classList.remove('open')">Features</a>
+  <a href="chat.html" onclick="this.closest('.nav-mobile').classList.remove('open')">Chat With Us</a>
+</div>
+
+<!-- ── PAGE HERO ── -->
+<div class="page-hero">
+  <div class="container">
+    <div class="hero-label fade-up">// Feature Deep-Dive</div>
+    <h1 class="fade-up fade-up-1">Every capability,<br><em>explained.</em></h1>
+    <p style="color:var(--text-dim);font-size:18px;max-width:560px;margin-top:20px" class="fade-up fade-up-2">A detailed breakdown of what each tool can do — from agentic autonomy to model access, collaboration, and extensibility.</p>
+
+    <div class="chips-row">
+      <span class="chip amber">⬡ Claude Code</span>
+      <span class="chip">File I/O</span>
+      <span class="chip">Git Integration</span>
+      <span class="chip">MCP Servers</span>
+      <span class="chip">CLI Agent</span>
+      <span class="chip blue">◎ Claude Chat</span>
+      <span class="chip">Web Search</span>
+      <span class="chip">Projects</span>
+      <span class="chip">Collaboration</span>
+      <span class="chip">Artifacts</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── CLAUDE CODE FEATURES ── -->
+<section id="code-features">
+  <div class="container">
+    <div class="section-header-icon">
+      <div class="icon-circle amber-circle">⬡</div>
+      <div>
+        <p class="section-label" style="margin-bottom:4px">// Claude Code Features</p>
+        <h2 style="margin-bottom:0">Agentic power<br>in your terminal.</h2>
+      </div>
+    </div>
+    <p class="section-intro">Claude Code is built for developers who want an AI that acts — reading, writing, running, and committing, not just suggesting.</p>
+
+    <div class="feature-grid">
+      <div class="feature-card code-card">
+        <span class="fc-icon">📂</span>
+        <span class="fc-badge">⬡ Claude Code</span>
+        <h3>Full Filesystem Access</h3>
+        <p>Claude Code reads any file in your project and writes changes directly — no copy-pasting required.</p>
+        <ul>
+          <li>Read any file by path or pattern</li>
+          <li>Create, edit, rename, and delete files</li>
+          <li>Navigate entire repo trees</li>
+          <li>Work across multiple directories</li>
+        </ul>
+      </div>
+
+      <div class="feature-card code-card">
+        <span class="fc-icon">⌨️</span>
+        <span class="fc-badge">⬡ Claude Code</span>
+        <h3>Terminal Command Execution</h3>
+        <p>Claude Code can run shell commands, build tools, test runners, and scripts on your machine.</p>
+        <ul>
+          <li>Run npm, yarn, pip, cargo…</li>
+          <li>Execute bash scripts</li>
+          <li>Call linters and formatters</li>
+          <li>Trigger CI pipelines locally</li>
+        </ul>
+      </div>
+
+      <div class="feature-card code-card">
+        <span class="fc-icon">🌿</span>
+        <span class="fc-badge">⬡ Claude Code</span>
+        <h3>Deep Git Integration</h3>
+        <p>Full git workflow support — not just generating commands, but actually running them in your repo.</p>
+        <ul>
+          <li>git commit, branch, checkout</li>
+          <li>Read diffs and resolve conflicts</li>
+          <li>Create and manage PRs via CLI</li>
+          <li>Navigate git history for context</li>
+        </ul>
+      </div>
+
+      <div class="feature-card code-card">
+        <span class="fc-icon">🔌</span>
+        <span class="fc-badge">⬡ Claude Code</span>
+        <h3>Full MCP Protocol Support</h3>
+        <p>Connect Claude to any external tool, database, or API using the Model Context Protocol.</p>
+        <ul>
+          <li>Databases (Postgres, SQLite, Mongo)</li>
+          <li>APIs (GitHub, Linear, Jira)</li>
+          <li>Browser automation (Playwright)</li>
+          <li>Custom in-house MCP servers</li>
+        </ul>
+      </div>
+
+      <div class="feature-card code-card">
+        <span class="fc-icon">🤖</span>
+        <span class="fc-badge">⬡ Claude Code</span>
+        <h3>Autonomous Multi-step Tasks</h3>
+        <p>Give Claude Code a high-level goal and it plans, executes, verifies, and iterates until done.</p>
+        <ul>
+          <li>Chained tool use across steps</li>
+          <li>Self-correction on errors</li>
+          <li>Permission-aware safety checks</li>
+          <li>"Headless" mode for automation</li>
+        </ul>
+      </div>
+
+      <div class="feature-card code-card">
+        <span class="fc-icon">🧪</span>
+        <span class="fc-badge">⬡ Claude Code</span>
+        <h3>Test-driven Development</h3>
+        <p>Claude Code generates tests, runs them, and iterates until all pass — the full TDD loop, automated.</p>
+        <ul>
+          <li>Write unit, integration, e2e tests</li>
+          <li>Run test suite and read results</li>
+          <li>Debug failing tests automatically</li>
+          <li>Works with Jest, Pytest, Vitest…</li>
+        </ul>
+      </div>
+
+      <div class="feature-card code-card">
+        <span class="fc-icon">🛡️</span>
+        <span class="fc-badge">⬡ Claude Code</span>
+        <h3>Permission &amp; Safety System</h3>
+        <p>Before taking destructive actions, Claude Code asks for confirmation — with full transparency.</p>
+        <ul>
+          <li>Explicit approval for file deletion</li>
+          <li>Bash command whitelisting</li>
+          <li>CLAUDE.md for persistent rules</li>
+          <li>Audit log of all actions taken</li>
+        </ul>
+      </div>
+
+      <div class="feature-card code-card">
+        <span class="fc-icon">💰</span>
+        <span class="fc-badge">⬡ Claude Code</span>
+        <h3>API-based &amp; Max Plan Billing</h3>
+        <p>Pay per token via the Anthropic API, or upgrade to the Max Plan for unlimited usage at $100/mo.</p>
+        <ul>
+          <li>No monthly fee on pay-as-you-go</li>
+          <li>Max Plan: $100/mo unlimited</li>
+          <li>Full model selection (Sonnet, Opus)</li>
+          <li>Cost transparency per session</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CLAUDE CHAT FEATURES ── -->
+<section id="chat-features">
+  <div class="container">
+    <div class="section-header-icon">
+      <div class="icon-circle blue-circle">◎</div>
+      <div>
+        <p class="section-label" style="margin-bottom:4px;color:var(--blue)">// Claude Chat Features</p>
+        <h2 style="margin-bottom:0">Conversational AI<br>in your browser.</h2>
+      </div>
+    </div>
+    <p class="section-intro">Claude Chat is built for anyone who wants to have a conversation with Claude — no installation, no terminal, no friction.</p>
+
+    <div class="feature-grid">
+      <div class="feature-card chat-card">
+        <span class="fc-icon">🌐</span>
+        <span class="fc-badge">◎ Claude Chat</span>
+        <h3>Built-in Web Search</h3>
+        <p>Claude Chat can search the web in real time to provide up-to-date information and cited sources.</p>
+        <ul>
+          <li>Real-time internet access</li>
+          <li>Source citations included</li>
+          <li>News, research, documentation</li>
+          <li>No MCP setup needed</li>
+        </ul>
+      </div>
+
+      <div class="feature-card chat-card">
+        <span class="fc-icon">📁</span>
+        <span class="fc-badge">◎ Claude Chat</span>
+        <h3>Persistent Projects</h3>
+        <p>Store context, files, and instructions in Projects that Claude remembers across conversations.</p>
+        <ul>
+          <li>Upload docs once, reference always</li>
+          <li>Custom system instructions</li>
+          <li>Share projects with teammates</li>
+          <li>Pro and Team plan feature</li>
+        </ul>
+      </div>
+
+      <div class="feature-card chat-card">
+        <span class="fc-icon">🎨</span>
+        <span class="fc-badge">◎ Claude Chat</span>
+        <h3>Rendered Artifacts</h3>
+        <p>Claude Chat renders code as live previews — HTML pages, React components, charts, and more.</p>
+        <ul>
+          <li>Live HTML/CSS/JS previews</li>
+          <li>Editable code artifacts</li>
+          <li>Chart and diagram rendering</li>
+          <li>One-click copy &amp; download</li>
+        </ul>
+      </div>
+
+      <div class="feature-card chat-card">
+        <span class="fc-icon">👥</span>
+        <span class="fc-badge">◎ Claude Chat</span>
+        <h3>Collaboration &amp; Sharing</h3>
+        <p>Share conversations, export results, and collaborate with teammates on the same Project.</p>
+        <ul>
+          <li>Share conversation links</li>
+          <li>Team workspaces (Team plan)</li>
+          <li>Collaborative Projects</li>
+          <li>Export as markdown or PDF</li>
+        </ul>
+      </div>
+
+      <div class="feature-card chat-card">
+        <span class="fc-icon">📎</span>
+        <span class="fc-badge">◎ Claude Chat</span>
+        <h3>Rich File Uploads</h3>
+        <p>Drag and drop images, PDFs, CSVs, code files, and documents for Claude to analyze.</p>
+        <ul>
+          <li>PDFs &amp; Word documents</li>
+          <li>Images (screenshots, diagrams)</li>
+          <li>Spreadsheets and CSVs</li>
+          <li>Code files for review</li>
+        </ul>
+      </div>
+
+      <div class="feature-card chat-card">
+        <span class="fc-icon">✍️</span>
+        <span class="fc-badge">◎ Claude Chat</span>
+        <h3>Writing &amp; Analysis</h3>
+        <p>Claude Chat shines for long-form writing, editing, summarizing, and analytical work.</p>
+        <ul>
+          <li>Blog posts &amp; technical docs</li>
+          <li>Email and proposal drafting</li>
+          <li>Research summarization</li>
+          <li>Grammar &amp; style editing</li>
+        </ul>
+      </div>
+
+      <div class="feature-card chat-card">
+        <span class="fc-icon">🆓</span>
+        <span class="fc-badge">◎ Claude Chat</span>
+        <h3>Free Tier Available</h3>
+        <p>Claude Chat has a generous free tier — no credit card required, just sign up and start chatting.</p>
+        <ul>
+          <li>Free access to Claude (limited)</li>
+          <li>Pro: $20/mo for 5× usage</li>
+          <li>Team: $25/mo per seat</li>
+          <li>No installation or API key</li>
+        </ul>
+      </div>
+
+      <div class="feature-card chat-card">
+        <span class="fc-icon">📊</span>
+        <span class="fc-badge">◎ Claude Chat</span>
+        <h3>Data Analysis &amp; Charts</h3>
+        <p>Upload datasets and ask Claude to analyze trends, generate insights, and create visualizations.</p>
+        <ul>
+          <li>CSV and spreadsheet analysis</li>
+          <li>Statistical summaries</li>
+          <li>Chart generation (rendered)</li>
+          <li>Data cleaning suggestions</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SHARED FEATURES ── -->
+<section id="shared-features">
+  <div class="container">
+    <div class="section-header-icon">
+      <div class="icon-circle green-circle">✦</div>
+      <div>
+        <p class="section-label" style="margin-bottom:4px;color:var(--green)">// Shared by Both</p>
+        <h2 style="margin-bottom:0">Same Claude<br>under the hood.</h2>
+      </div>
+    </div>
+    <p class="section-intro">Both products use the same Claude models and share these core capabilities.</p>
+
+    <div class="feature-grid">
+      <div class="feature-card both-card">
+        <span class="fc-icon">🧠</span>
+        <span class="fc-badge">Both Products</span>
+        <h3>Latest Claude Models</h3>
+        <p>Both Claude Code and Claude Chat are powered by Claude Sonnet and Opus — Anthropic's most capable models.</p>
+        <ul>
+          <li>Claude Sonnet 4.6 (fast, capable)</li>
+          <li>Claude Opus 4.6 (most capable)</li>
+          <li>Automatic model updates</li>
+          <li>Extended thinking modes</li>
+        </ul>
+      </div>
+
+      <div class="feature-card both-card">
+        <span class="fc-icon">👁️</span>
+        <span class="fc-badge">Both Products</span>
+        <h3>Vision &amp; Image Understanding</h3>
+        <p>Both tools can analyze images — Claude Code via file path, Claude Chat via upload or paste.</p>
+        <ul>
+          <li>Screenshots and UI mockups</li>
+          <li>Diagrams and charts</li>
+          <li>Photos and documents</li>
+          <li>Code screenshots</li>
+        </ul>
+      </div>
+
+      <div class="feature-card both-card">
+        <span class="fc-icon">💬</span>
+        <span class="fc-badge">Both Products</span>
+        <h3>Natural Language Interface</h3>
+        <p>No special syntax required — just describe what you want in plain English (or any language).</p>
+        <ul>
+          <li>50+ languages supported</li>
+          <li>Conversational follow-ups</li>
+          <li>Clarifying questions</li>
+          <li>Context-aware responses</li>
+        </ul>
+      </div>
+
+      <div class="feature-card both-card">
+        <span class="fc-icon">🔐</span>
+        <span class="fc-badge">Both Products</span>
+        <h3>Safety &amp; Responsible AI</h3>
+        <p>Both are built by Anthropic with Constitutional AI — designed to be helpful, harmless, and honest.</p>
+        <ul>
+          <li>Refuses harmful requests</li>
+          <li>Transparent about limitations</li>
+          <li>No data used for training</li>
+          <li>SOC 2 Type II compliant</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Availability table -->
+    <div style="margin-top:56px">
+      <div class="divider-label"><span>Feature Availability Summary</span></div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden">
+        <table class="avail-table">
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>⬡ Claude Code</th>
+              <th>◎ Claude Chat</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Latest Claude models</td><td><span class="pill pill-yes">✔ Yes</span></td><td><span class="pill pill-yes">✔ Yes</span></td></tr>
+            <tr><td>Image understanding</td><td><span class="pill pill-yes">✔ Yes</span></td><td><span class="pill pill-yes">✔ Yes</span></td></tr>
+            <tr><td>Local file read/write</td><td><span class="pill pill-yes">✔ Yes</span></td><td><span class="pill pill-no">✘ No</span></td></tr>
+            <tr><td>Run shell commands</td><td><span class="pill pill-yes">✔ Yes</span></td><td><span class="pill pill-no">✘ No</span></td></tr>
+            <tr><td>Git operations</td><td><span class="pill pill-yes">✔ Yes</span></td><td><span class="pill pill-no">✘ No</span></td></tr>
+            <tr><td>MCP server support</td><td><span class="pill pill-yes">✔ Full</span></td><td><span class="pill pill-partial">◑ Limited</span></td></tr>
+            <tr><td>Agentic / autonomous</td><td><span class="pill pill-yes">✔ Yes</span></td><td><span class="pill pill-partial">◑ Limited</span></td></tr>
+            <tr><td>Web search</td><td><span class="pill pill-partial">◑ Via MCP</span></td><td><span class="pill pill-yes">✔ Built-in</span></td></tr>
+            <tr><td>Persistent Projects</td><td><span class="pill pill-partial">◑ Sessions</span></td><td><span class="pill pill-yes">✔ Yes</span></td></tr>
+            <tr><td>Conversation sharing</td><td><span class="pill pill-no">✘ No</span></td><td><span class="pill pill-yes">✔ Yes</span></td></tr>
+            <tr><td>File upload (cloud)</td><td><span class="pill pill-no">✘ No</span></td><td><span class="pill pill-yes">✔ Yes</span></td></tr>
+            <tr><td>Free tier</td><td><span class="pill pill-partial">◑ API trial</span></td><td><span class="pill pill-yes">✔ Yes</span></td></tr>
+            <tr><td>Installation required</td><td><span class="pill pill-yes">✔ npm install</span></td><td><span class="pill pill-no">✘ Browser only</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-banner" style="margin-top:56px">
+      <h2>Still not sure which to choose?</h2>
+      <p>Chat with us — we'll help you pick the right tool for your workflow in minutes.</p>
+      <div class="btn-row">
+        <a href="chat.html" class="btn btn-amber">Chat With Us →</a>
+        <a href="comparison.html" class="btn btn-ghost">See Full Comparison</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">⬡ claude: code vs chat</div>
+    <nav class="footer-links">
+      <a href="index.html">Home</a>
+      <a href="comparison.html">Comparison</a>
+      <a href="features.html">Features</a>
+      <a href="chat.html">Chat With Us</a>
+    </nav>
+    <div class="footer-note">Built with Claude · Not an official Anthropic page</div>
+  </div>
+</footer>
+
+<a href="#" class="back-top" id="backTop" title="Back to top">↑</a>
+
+<script>
+  const bt = document.getElementById('backTop');
+  window.addEventListener('scroll', () => {
+    bt.classList.toggle('visible', window.scrollY > 400);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat With Us — Claude Code vs Claude Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,800;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* ── PAGE LAYOUT ── */
+    .chat-page {
+      padding-top: var(--nav-h);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    @media (max-width: 900px) {
+      .chat-page { grid-template-columns: 1fr; }
+    }
+
+    /* ── LEFT: INFO PANEL ── */
+    .info-panel {
+      padding: clamp(40px,7vw,80px) clamp(24px,5vw,64px);
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: center;
+    }
+
+    .info-panel .hero-label { margin-bottom: 24px; }
+    .info-panel h1 { font-size: clamp(36px,4.5vw,56px); margin-bottom: 20px; }
+    .info-panel p { color: var(--text-dim); font-size: 16px; max-width: 420px; line-height: 1.7; margin-bottom: 36px; }
+
+    .quick-answers {
+      display: flex; flex-direction: column; gap: 12px; margin-bottom: 40px;
+    }
+    .qa-chip {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 10px 16px; border-radius: 8px;
+      background: var(--bg3); border: 1px solid var(--border);
+      cursor: pointer; transition: border-color .2s, transform .15s;
+      font-size: 13px; color: var(--text-dim);
+      text-align: left;
+    }
+    .qa-chip:hover {
+      border-color: var(--amber); color: var(--text); transform: translateX(4px);
+    }
+    .qa-chip span { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--amber); flex-shrink: 0; }
+
+    .info-links {
+      display: flex; gap: 10px; flex-wrap: wrap;
+    }
+
+    /* ── RIGHT: CHAT PANEL ── */
+    .chat-panel {
+      display: flex; flex-direction: column;
+      height: calc(100vh - var(--nav-h));
+      position: sticky; top: var(--nav-h);
+      background: var(--bg);
+    }
+    @media (max-width: 900px) {
+      .chat-panel { height: 70vh; position: relative; top: 0; }
+    }
+
+    .chat-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(14,15,28,0.95);
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; gap: 12px;
+    }
+
+    .chat-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--amber) 0%, #ff6b35 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+
+    .chat-header-info h3 {
+      font-family: 'Fraunces', serif; font-size: 16px; font-weight: 600; color: #fff;
+    }
+    .chat-status {
+      font-size: 12px; color: var(--green); display: flex; align-items: center; gap: 5px;
+    }
+    .chat-status::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--green); flex-shrink: 0;
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    .chat-messages {
+      flex: 1; overflow-y: auto; padding: 24px;
+      display: flex; flex-direction: column; gap: 16px;
+      scroll-behavior: smooth;
+    }
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-track { background: transparent; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 4px; }
+
+    .msg {
+      display: flex; gap: 10px; max-width: 88%;
+      animation: msgIn .25s ease both;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .msg.bot  { align-self: flex-start; }
+
+    .msg-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; flex-shrink: 0; margin-top: 2px;
+    }
+    .msg.bot  .msg-avatar { background: linear-gradient(135deg, var(--amber), #ff6b35); }
+    .msg.user .msg-avatar { background: var(--blue-glow); border: 1px solid rgba(94,172,245,.3); }
+
+    .msg-bubble {
+      padding: 12px 16px; border-radius: 12px;
+      font-size: 14px; line-height: 1.6;
+    }
+    .msg.bot  .msg-bubble {
+      background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .msg.user .msg-bubble {
+      background: rgba(94,172,245,.15); border: 1px solid rgba(94,172,245,.25);
+      color: var(--blue2); border-bottom-right-radius: 4px;
+    }
+
+    .msg-time {
+      font-size: 11px; color: var(--text-muted); margin-top: 4px;
+      font-family: 'Space Mono', monospace;
+    }
+    .msg.user .msg-time { text-align: right; }
+
+    /* typing indicator */
+    .typing-indicator {
+      display: flex; align-items: center; gap: 4px;
+      padding: 12px 16px; background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 12px; border-bottom-left-radius: 4px;
+      width: fit-content;
+    }
+    .typing-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted);
+      animation: typing 1.2s ease-in-out infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: .2s; }
+    .typing-dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes typing {
+      0%, 60%, 100% { transform: translateY(0); opacity: .5; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* chat input */
+    .chat-input-area {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg2);
+    }
+
+    .chat-input-row {
+      display: flex; gap: 10px; align-items: flex-end;
+    }
+
+    .chat-input {
+      flex: 1; background: var(--bg3);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 16px; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 14px;
+      resize: none; min-height: 44px; max-height: 140px;
+      transition: border-color .2s;
+      line-height: 1.5;
+    }
+    .chat-input::placeholder { color: var(--text-muted); }
+    .chat-input:focus { outline: none; border-color: var(--amber); }
+
+    .send-btn {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: var(--amber); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+      transition: background .2s, transform .15s;
+    }
+    .send-btn:hover { background: var(--amber2); transform: scale(1.05); }
+    .send-btn:active { transform: scale(0.97); }
+    .send-btn:disabled { background: var(--bg3); cursor: not-allowed; transform: none; }
+
+    .chat-hint {
+      font-size: 11px; color: var(--text-muted); margin-top: 8px;
+      font-family: 'Space Mono', monospace; letter-spacing: .05em;
+      text-align: center;
+    }
+
+    /* ── CONTACT SECTION ── */
+    .contact-section {
+      padding: clamp(48px,8vw,96px) clamp(16px,6vw,80px);
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+    }
+
+    .contact-grid {
+      max-width: 1100px; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start;
+    }
+    @media (max-width: 760px) { .contact-grid { grid-template-columns: 1fr; gap: 40px; } }
+
+    .contact-form {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 36px;
+    }
+
+    .form-group { margin-bottom: 20px; }
+    .form-group label {
+      display: block; font-family: 'Space Mono', monospace; font-size: 11px;
+      letter-spacing: .1em; text-transform: uppercase;
+      color: var(--text-dim); margin-bottom: 8px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 11px 14px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+      transition: border-color .2s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none; border-color: var(--amber);
+    }
+    .form-group select { appearance: none; cursor: pointer; }
+    .form-group select option { background: var(--bg2); }
+    .form-group textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+    .form-group input::placeholder, .form-group textarea::placeholder { color: var(--text-muted); }
+
+    .submit-btn {
+      width: 100%; padding: 13px;
+      background: var(--amber); border: none; border-radius: 8px;
+      color: #000; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: background .2s, transform .15s;
+    }
+    .submit-btn:hover { background: var(--amber2); transform: translateY(-1px); }
+
+    .form-success {
+      display: none; text-align: center; padding: 24px;
+    }
+    .form-success .check { font-size: 48px; margin-bottom: 12px; display: block; }
+    .form-success h3 { font-size: 22px; margin-bottom: 8px; color: var(--green); }
+    .form-success p { color: var(--text-dim); font-size: 14px; }
+
+    /* contact info */
+    .contact-info { padding-top: 8px; }
+    .contact-info h2 { font-size: clamp(26px,3.5vw,38px); margin-bottom: 16px; }
+    .contact-info p { color: var(--text-dim); font-size: 15px; margin-bottom: 32px; line-height: 1.7; }
+
+    .contact-cards { display: flex; flex-direction: column; gap: 16px; }
+    .contact-card {
+      display: flex; align-items: flex-start; gap: 14px;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+    .cc-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: var(--amber-glow); border: 1px solid rgba(240,165,0,.3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .cc-text h4 { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+    .cc-text p { font-size: 13px; color: var(--text-dim); }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav class="site-nav">
+  <a href="index.html" class="nav-logo">⬡ claude: code vs chat</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="comparison.html">Comparison</a></li>
+    <li><a href="features.html">Features</a></li>
+    <li><a href="chat.html" class="active nav-cta">Chat With Us</a></li>
+  </ul>
+  <button class="nav-toggle" onclick="document.querySelector('.nav-mobile').classList.toggle('open')" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="nav-mobile">
+  <a href="index.html" onclick="this.closest('.nav-mobile').classList.remove('open')">Home</a>
+  <a href="comparison.html" onclick="this.closest('.nav-mobile').classList.remove('open')">Comparison</a>
+  <a href="features.html" onclick="this.closest('.nav-mobile').classList.remove('open')">Features</a>
+  <a href="chat.html" class="active" onclick="this.closest('.nav-mobile').classList.remove('open')">Chat With Us</a>
+</div>
+
+<!-- ── CHAT PAGE ── -->
+<div class="chat-page">
+
+  <!-- LEFT INFO -->
+  <div class="info-panel">
+    <div class="hero-label fade-up">// Ask us anything</div>
+    <h1 class="fade-up fade-up-1">Not sure which<br><em>tool to pick?</em></h1>
+    <p class="fade-up fade-up-2">Tell us about your workflow and we'll help you figure out whether Claude Code, Claude Chat — or both — is the right fit for you.</p>
+
+    <div class="quick-answers fade-up fade-up-3">
+      <button class="qa-chip" onclick="sendQuick('Which Claude tool is better for a developer?')">
+        <span>Q →</span> Which is better for a developer?
+      </button>
+      <button class="qa-chip" onclick="sendQuick('What can Claude Code do that Claude Chat cannot?')">
+        <span>Q →</span> What can Code do that Chat cannot?
+      </button>
+      <button class="qa-chip" onclick="sendQuick('How much does Claude Code cost?')">
+        <span>Q →</span> How much does Claude Code cost?
+      </button>
+      <button class="qa-chip" onclick="sendQuick('I want to use Claude without installing anything.')">
+        <span>Q →</span> I want to use Claude with no install
+      </button>
+      <button class="qa-chip" onclick="sendQuick('Can I use both Claude Code and Claude Chat together?')">
+        <span>Q →</span> Can I use both tools together?
+      </button>
+    </div>
+
+    <div class="info-links fade-up fade-up-4">
+      <a href="comparison.html" class="btn btn-ghost" style="font-size:13px">Full Comparison</a>
+      <a href="features.html" class="btn btn-ghost" style="font-size:13px">Feature Guide</a>
+    </div>
+  </div>
+
+  <!-- RIGHT CHAT -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <div class="chat-avatar">⬡</div>
+      <div class="chat-header-info">
+        <h3>Claude Guide</h3>
+        <div class="chat-status">Online — ready to help</div>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg bot">
+        <div class="msg-avatar">⬡</div>
+        <div>
+          <div class="msg-bubble">
+            Hey! 👋 I'm here to help you pick the right Claude tool for your workflow.<br><br>
+            Are you a developer looking to automate coding tasks, or do you want a conversational AI for writing, research, or brainstorming?
+          </div>
+          <div class="msg-time">Now</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="chat-input-row">
+        <textarea
+          class="chat-input"
+          id="chatInput"
+          placeholder="Ask about Claude Code or Claude Chat…"
+          rows="1"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"
+        ></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">→</button>
+      </div>
+      <div class="chat-hint">Press Enter to send · Shift+Enter for new line</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CONTACT SECTION ── -->
+<div class="contact-section">
+  <div class="contact-grid">
+    <div class="contact-info">
+      <p class="section-label">// Get in Touch</p>
+      <h2>Want a deeper<br>conversation?</h2>
+      <p>Leave your details and a message. We'll follow up with a personalised recommendation for your team's AI setup — whether that's Claude Code, Claude Chat, or a custom Anthropic solution.</p>
+
+      <div class="contact-cards">
+        <div class="contact-card">
+          <div class="cc-icon">⚡</div>
+          <div class="cc-text">
+            <h4>Fast Response</h4>
+            <p>We typically reply within a few hours on weekdays.</p>
+          </div>
+        </div>
+        <div class="contact-card">
+          <div class="cc-icon">🛠️</div>
+          <div class="cc-text">
+            <h4>Tailored Advice</h4>
+            <p>Tell us your stack and we'll give tool-specific guidance.</p>
+          </div>
+        </div>
+        <div class="contact-card">
+          <div class="cc-icon">🔒</div>
+          <div class="cc-text">
+            <h4>No Spam</h4>
+            <p>Your details are only used to respond to your message.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="contact-form" id="contactForm">
+      <h3 style="font-size:22px;margin-bottom:24px">Send us a message</h3>
+
+      <div class="form-group">
+        <label>Your Name</label>
+        <input type="text" placeholder="Jane Smith" id="fname" />
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" placeholder="jane@company.com" id="femail" />
+      </div>
+      <div class="form-group">
+        <label>I'm interested in…</label>
+        <select id="finterest">
+          <option value="">Select an option</option>
+          <option>Claude Code — CLI agent for developers</option>
+          <option>Claude Chat — Browser AI assistant</option>
+          <option>Both tools — help me decide</option>
+          <option>Enterprise / Team deployment</option>
+          <option>API integration with Claude</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Message</label>
+        <textarea placeholder="Tell us about your workflow or question…" id="fmessage"></textarea>
+      </div>
+      <button class="submit-btn" onclick="submitForm()">Send Message →</button>
+
+      <div class="form-success" id="formSuccess">
+        <span class="check">✅</span>
+        <h3>Message sent!</h3>
+        <p>Thanks for reaching out. We'll get back to you shortly with a tailored recommendation.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FOOTER ── -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">⬡ claude: code vs chat</div>
+    <nav class="footer-links">
+      <a href="index.html">Home</a>
+      <a href="comparison.html">Comparison</a>
+      <a href="features.html">Features</a>
+      <a href="chat.html">Chat With Us</a>
+    </nav>
+    <div class="footer-note">Built with Claude · Not an official Anthropic page</div>
+  </div>
+</footer>
+
+<a href="#" class="back-top" id="backTop" title="Back to top">↑</a>
+
+<script>
+  // ── CHAT LOGIC ──
+  const responses = {
+    developer: [
+      "Great choice thinking about Claude Code! 👨‍💻 If you write code daily, Claude Code is your best bet.\n\nIt reads and writes real files in your repo, runs your tests, handles git commits, and can tackle multi-step tasks autonomously. Just install it with:\n\nnpm install -g @anthropic-ai/claude-code\n\nThen run <code>claude</code> from any project directory.",
+    ],
+    "claude code": [
+      "Claude Code is the terminal-first AI coding agent from Anthropic.\n\n🔑 Key superpowers:\n• Reads & writes real files (no copy-paste)\n• Runs shell commands, npm, pytest, etc.\n• Full git integration — commits, branches, PRs\n• Connects to external tools via MCP servers\n• Works autonomously on multi-step tasks\n\nIt's like having a senior dev pair-programming with you — in your terminal."
+    ],
+    "claude chat": [
+      "Claude Chat (at claude.ai) is the browser-based conversational interface.\n\n🔑 What it's great for:\n• Writing, editing, brainstorming\n• Answering questions & explaining concepts\n• Uploading files (PDFs, images, CSVs) for analysis\n• Built-in web search for current info\n• Persistent Projects for ongoing context\n\nIt's free to start — no installation needed!"
+    ],
+    cost: [
+      "Claude Code pricing:\n\n💳 Pay-as-you-go — billed per API token via your Anthropic API key. Great if you use it occasionally.\n\n🚀 Max Plan — $100/month for unlimited Claude Code usage. Best for daily heavy use.\n\nClaude Chat pricing:\n\n🆓 Free — limited but functional\n💼 Pro — $20/month for 5× more usage + Projects\n👥 Team — $25/seat/month for collaboration"
+    ],
+    "no install": [
+      "Claude Chat is perfect for you! 🌐\n\nJust head to claude.ai in your browser — no installation, no API key, no setup.\n\nYou get:\n• Conversational AI for writing & analysis\n• File uploads (PDFs, images, docs)\n• Built-in web search\n• Projects with persistent context (Pro plan)\n\nThe free tier is a great way to get started."
+    ],
+    both: [
+      "Absolutely — many developers use both! 🔁\n\nA typical power workflow:\n• Use Claude Code in the terminal while building — it reads files, runs tests, handles git\n• Use Claude Chat in the browser for planning, writing docs, or explaining concepts to teammates\n\nBoth use the same underlying Claude model, so the quality is identical. They're just optimised for different parts of your day."
+    ],
+    default: [
+      "That's a great question! Let me help you think through it.\n\nThe core decision is simple: **do you need Claude to touch your actual files and run commands?**\n\n→ YES → **Claude Code** (terminal, agentic, filesystem access)\n→ NO  → **Claude Chat** (browser, conversational, no install)\n\nTell me more about what you're trying to do and I'll give you a specific recommendation! 🎯"
+    ]
+  };
+
+  function getResponse(text) {
+    const t = text.toLowerCase();
+    if (t.includes('developer') || t.includes('coding') || t.includes('code') && t.includes('better'))
+      return responses.developer[0];
+    if (t.includes('claude code') || (t.includes('code') && t.includes('cannot')))
+      return responses["claude code"][0];
+    if (t.includes('claude chat') || t.includes('chat cannot'))
+      return responses["claude chat"][0];
+    if (t.includes('cost') || t.includes('price') || t.includes('pricing') || t.includes('much'))
+      return responses.cost[0];
+    if (t.includes('no install') || t.includes('without install') || t.includes('browser'))
+      return responses["no install"][0];
+    if (t.includes('both') || t.includes('together'))
+      return responses.both[0];
+    return responses.default[0];
+  }
+
+  function nowTime() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function appendMsg(text, role) {
+    const container = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    const avatar = role === 'bot' ? '⬡' : '◎';
+
+    div.innerHTML = `
+      <div class="msg-avatar">${avatar}</div>
+      <div>
+        <div class="msg-bubble">${text.replace(/\n/g, '<br>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/<code>(.+?)<\/code>/g, '<code style="font-family:\'Space Mono\',monospace;font-size:12px;color:var(--amber)">$1</code>')}</div>
+        <div class="msg-time">${nowTime()}</div>
+      </div>`;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function showTyping() {
+    const container = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = 'msg bot';
+    div.id = 'typingMsg';
+    div.innerHTML = `
+      <div class="msg-avatar">⬡</div>
+      <div>
+        <div class="typing-indicator">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>`;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typingMsg');
+    if (t) t.remove();
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = '';
+    autoResize(input);
+    appendMsg(text, 'user');
+
+    const btn = document.getElementById('sendBtn');
+    btn.disabled = true;
+
+    showTyping();
+
+    const delay = 800 + Math.random() * 600;
+    setTimeout(() => {
+      removeTyping();
+      appendMsg(getResponse(text), 'bot');
+      btn.disabled = false;
+    }, delay);
+  }
+
+  function sendQuick(text) {
+    const input = document.getElementById('chatInput');
+    input.value = text;
+    sendMessage();
+    // Scroll to chat
+    document.querySelector('.chat-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+  }
+
+  // ── FORM LOGIC ──
+  function submitForm() {
+    const name = document.getElementById('fname').value.trim();
+    const email = document.getElementById('femail').value.trim();
+
+    if (!name || !email) {
+      alert('Please fill in your name and email.');
+      return;
+    }
+
+    const formEl = document.getElementById('contactForm');
+    const successEl = document.getElementById('formSuccess');
+
+    // Hide form fields (keep the card)
+    [...formEl.querySelectorAll('.form-group, .submit-btn, h3')].forEach(el => {
+      el.style.display = 'none';
+    });
+    successEl.style.display = 'block';
+  }
+
+  // back to top
+  const bt = document.getElementById('backTop');
+  window.addEventListener('scroll', () => {
+    bt.classList.toggle('visible', window.scrollY > 400);
+  });
+</script>
+</body>
+</html>
